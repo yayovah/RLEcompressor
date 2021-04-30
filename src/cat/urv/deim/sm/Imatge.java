@@ -2,9 +2,9 @@ package cat.urv.deim.sm;
 
 import java.io.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner; // Import the Scanner class to read text files
-
 
 public class Imatge {
     private boolean logo; //variable que indica si la imatge és d'un logo (true) o no (false)
@@ -22,12 +22,15 @@ public class Imatge {
 
     private int[][] matriu;         //matriu que crearem amb [amplada,alçada] de la imatge
     private List<int>[][] matriu_comp;  //matriu de [m,n] subimatges amb el resultat de RLE
-    private int[][] matriu_direccio_rle; //guardarà 1 si és horitzontal i 0 si és vertical
+    private subimatge[][] matriu_resultat; //guardarà 1 si és horitzontal i 0 si és vertical
+
+    private int n = 8, m = 8;                           //submatrius de la matriu M x N
 
 
     public Imatge(boolean logo, String nom_arxiu){
         this.logo=logo;
         this.nom_arxiu=nom_arxiu;
+        this.matriu_resultat=new subimatge[m][n];
     }
 
     public void llegeix_imatge() throws FileNotFoundException {
@@ -46,17 +49,21 @@ public class Imatge {
 
     }
 
-    private void comprimeix() {
+    public boolean comprimeix() {
         //blocs de 8 x 8, d'esquerra a dreta, de dalt a baix
         //quants blocs? es pot optimitzar amb el residu, buscant divisor
 
         int k,l;                                //variables auxiliars pels comptadors
-        int n = 8, m = 8;                           //submatrius de la matriu M x N
+
 
         this.matriu_comp=new List<int>[m][n];   //inicialitzem la matriu_comp, matriu que guarda eñl resultat resultat de rle
 
-        List<int> result_h = new ArrayList<int>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
-        List<int> result_v = new ArrayList<int>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
+
+        List<Integer>[] result_h = new ArrayList<int>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
+        List<Integer>[] result_v = new ArrayList<int>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
+
+        subimatge resultat_h;
+        subimatge resultat_v;
 
         int x = this.amplada / m;
         int y = this.alçada / n;
@@ -72,32 +79,100 @@ public class Imatge {
             for (k = 0; k < n; k++) {       // k: valors eix y que identifica la subimatges
 
                 //RECORREM LA SUBIMATGE
-                result_h = recorre_subimatge(true, k, l, m, n, x, y);
-                result_v = recorre_subimatge(false, k, l, m, n, x, y);
 
-                if (result_h.size() > result_v.size()) {
+                resultat_h = recorre_subimatge(true, k, l, m, n, x, y);
+                resultat_v = recorre_subimatge(false, k, l, m, n, x, y);
+
+
+                if (resultat_h.getMida() > resultat_v.getMida()) {
                     //Donem el result_v com a bo
-                    guarda(l, k, result_v);
+                    matriu_resultat[l][k]=resultat_v;
+
                 } else {
-                    //Donem el result_h com a bo
-                    guarda(l, k, result_h);
+                    matriu_resultat[l][k]=resultat_h;
                 }
             }
         }
+
+        return true;
     }
 
-    private void guarda(int l, int k, List<int> resultat) {
-
-        this.matriu_comp[l][k]=resultat;    //Guarda la llista de Colors|Repeticions d'una subimatge a la posició m n de la matriu_comp
-    }
-
-    private int recorre_subimatge(boolean horitzontal, int k, int l, int m, int n, int x, int y) {
-
+    public boolean genera_comprimit(){
+        DataOutputStream arxiu_sortida = null;
         int i,j;
+        try {
+            arxiu_sortida = new DataOutputStream(new FileOutputStream("E:\\URV\\2Q\\Serveis Multimedia\\Sortida.dat"));
+
+            //ESCRIPTURA
+            //1. CAPÇALERA GENERAL
+            //1.1 Codi pròpi
+            arxiu_sortida.writeInt(43151); //Indica que és un arxiu comprimit
+
+            //1.2 amplada de la imatge
+            arxiu_sortida.writeInt(this.amplada); //
+            //1.3 alçada de la imatge
+            arxiu_sortida.writeInt(this.alçada);
+            //1.4 colors de la imatge
+            arxiu_sortida.writeInt(this.colors); //
+            //1.5 és logotip?
+            arxiu_sortida.writeByte((byte) this.logo);
+
+            //2. LA IMATGE COMPRIMIDA EN RLE
+            if(this.logo){
+                for(i=0,i<m,i++){
+                    for(j=0,j<n,j++){
+                     //2.1 Capçalera de subimatge
+                        //2.1.1 Posició x de la subimatge
+                        arxiu_sortida.writeInt(m);
+                        //2.1.1 Posició y de la subimatge
+                        arxiu_sortida.writeInt(n);
+                        //2.1.3 RLE horitzontal?
+                        if ((matriu_resultat[i][j].isHoritzontal())) {
+                            arxiu_sortida.writeByte(1);
+                        } else {
+                            arxiu_sortida.writeByte(0);
+                        }
+                        //2.1.4 Mida x de la subimatge
+                        arxiu_sortida.writeInt(matriu_resultat[i][j].getX());
+                        //2.1.5 Mida y de la subimatge
+                        arxiu_sortida.writeInt(matriu_resultat[i][j].getY());
+                        //2.1.5 Quantitat de parelles color|repetició de la subimatge
+                        arxiu_sortida.writeInt(matriu_resultat[i][j].getMida());
+
+                     //2.2 Resultat RLE
+                        //2.2.1 Tots els valors color|repetició de la subimatge
+                        List<Integer> rle= matriu_resultat[i][j].getMatriu_comp();
+                        for(int rel_val : rle){
+                            arxiu_sortida.writeByte(rel_val); //cada byte serà un color o les seves repeticions alternativament
+                        }
+                    }
+                }
+            }
+
+
+
+
+
+        } catch (Exception e) {
+            System.out.println("No ha funcionat");
+        } finally {
+            arxiu_sortida.close();
+        }
+
+
+
+        return true;
+    }
+
+    private subimatge recorre_subimatge(boolean horitzontal, int k, int l, int m, int n, int x, int y) {
+
+        int i=0,j=0;
+
+        int mida_comp=0;
 
         int actual, anterior = -1, rle_compta;      //variables auxiliars de contingut
 
-        List<int> px_iguals = new ArrayList<int>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
+        List<Integer> px_iguals = new ArrayList<Integer>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
 
         int ini_x = l * x;                                      //valor x de la matriu on començarà la submatriu
         int fin_x = (l == m - 1) ? this.amplada : x * (l + 1);  //valor x on acaba la submatriu
@@ -123,19 +198,25 @@ public class Imatge {
                     //com que hem canviat de color, guardem el color anterior i les repeticions
                     px_iguals.add(anterior);
                     px_iguals.add(rle_compta);
+                    mida_comp++;
                     rle_compta = 1;
                 }
                 else {  //és el primer de la fila o de l'anterior ja s'han comptat 256
                     rle_compta = 1;
                 }
+
                 (rle_compta < 256) ? anterior = actual : anterior = -2; //com a màxim comptem 256 pixels iguals seguits
+
             }
             System.out.print(anterior);
             System.out.print("," + rle_compta);
             System.out.print(" | ");
 
         }
-        return px_iguals;
+        subimatge resultat=new subimatge(j,i,horitzontal,px_iguals, mida_comp);
+
+
+        return resultat;
     }
 
     private void creaMatriu() {
