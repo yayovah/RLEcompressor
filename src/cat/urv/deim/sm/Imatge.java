@@ -21,7 +21,7 @@ public class Imatge {
     private Scanner lector;
 
     private int[][] matriu;         //matriu que crearem amb [amplada,alçada] de la imatge
-    private List<int>[][] matriu_comp;  //matriu de [m,n] subimatges amb el resultat de RLE
+    //private List<int>[][] matriu_comp;  //matriu de [m,n] subimatges amb el resultat de RLE
     private subimatge[][] matriu_resultat; //guardarà 1 si és horitzontal i 0 si és vertical
 
     private int n = 8, m = 8;                           //submatrius de la matriu M x N
@@ -56,11 +56,11 @@ public class Imatge {
         int k,l;                                //variables auxiliars pels comptadors
 
 
-        this.matriu_comp=new List<int>[m][n];   //inicialitzem la matriu_comp, matriu que guarda eñl resultat resultat de rle
+        //this.matriu_comp=new List<int>[m][n];   //inicialitzem la matriu_comp, matriu que guarda eñl resultat resultat de rle
 
 
-        List<Integer>[] result_h = new ArrayList<int>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
-        List<Integer>[] result_v = new ArrayList<int>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
+        List<Integer> result_h = new ArrayList<Integer>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
+        List<Integer> result_v = new ArrayList<Integer>(); //array on aniran color1|repeticions|color2|rep|color3|rep....
 
         subimatge resultat_h;
         subimatge resultat_v;
@@ -97,7 +97,7 @@ public class Imatge {
         return true;
     }
 
-    public boolean genera_comprimit(){
+    public boolean genera_comprimit() throws IOException {
         DataOutputStream arxiu_sortida = null;
         int i,j;
         try {
@@ -115,12 +115,16 @@ public class Imatge {
             //1.4 colors de la imatge
             arxiu_sortida.writeInt(this.colors); //
             //1.5 és logotip?
-            arxiu_sortida.writeByte((byte) this.logo);
+            if (this.logo) {
+                arxiu_sortida.writeByte(1);
+            } else {
+                arxiu_sortida.writeByte(0);
+            }
 
             //2. LA IMATGE COMPRIMIDA EN RLE
             if(this.logo){
-                for(i=0,i<m,i++){
-                    for(j=0,j<n,j++){
+                for(i=0;i<m;i++){
+                    for(j=0;j<n;j++){
                      //2.1 Capçalera de subimatge
                         //2.1.1 Posició x de la subimatge
                         arxiu_sortida.writeInt(m);
@@ -148,11 +152,6 @@ public class Imatge {
                     }
                 }
             }
-
-
-
-
-
         } catch (Exception e) {
             System.out.println("No ha funcionat");
         } finally {
@@ -188,7 +187,7 @@ public class Imatge {
             //l'ultima submatriu tindrà alçada n + el resto
 
             for (i = ini_y; i < fin_y; i++) {   // i: valors eix y de la matriu
-                (horitzontal)? actual = matriu[j][i]:actual = matriu[i][j];
+                actual = (horitzontal)? matriu[j][i]:matriu[i][j];
 
                 //Comparem el valor del pixel actual amb l'anterior
                 if (actual == anterior) {
@@ -205,7 +204,7 @@ public class Imatge {
                     rle_compta = 1;
                 }
 
-                (rle_compta < 256) ? anterior = actual : anterior = -2; //com a màxim comptem 256 pixels iguals seguits
+                anterior = (rle_compta < 256) ? actual : -2; //com a màxim comptem 256 pixels iguals seguits
 
             }
             System.out.print(anterior);
