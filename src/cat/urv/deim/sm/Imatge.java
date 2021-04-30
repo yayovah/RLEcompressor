@@ -68,6 +68,8 @@ public class Imatge {
         int x = this.amplada / m;
         int y = this.alçada / n;
 
+        System.out.println("amplada: " + amplada);
+        System.out.println("alçada: " + alçada);
         System.out.println("columnes: " + x);
         System.out.println("files: " + y);
         System.out.println("ultima  columna: " + amplada % m);
@@ -187,6 +189,7 @@ public class Imatge {
             //l'ultima submatriu tindrà alçada n + el resto
 
             for (i = ini_y; i < fin_y; i++) {   // i: valors eix y de la matriu
+                System.out.print("("+i+","+j+")");
                 actual = (horitzontal)? matriu[j][i]:matriu[i][j];
 
                 //Comparem el valor del pixel actual amb l'anterior
@@ -209,7 +212,7 @@ public class Imatge {
             }
             System.out.print(anterior);
             System.out.print("," + rle_compta);
-            System.out.print(" | ");
+            System.out.println(" | ");
 
         }
         subimatge resultat=new subimatge(j,i,horitzontal,px_iguals, mida_comp);
